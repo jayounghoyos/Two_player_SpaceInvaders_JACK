@@ -1,0 +1,28 @@
+/**
+ * Space Invaders - Modo Versus
+ * Descripción del Juego:
+ * - Jugador 1 controla la nave espacial en la parte inferior
+ * - Jugador 2 controla la formación de invasores en la parte superior
+ */
+class Main {
+    /**
+     * Función principal - Punto de entrada del programa
+     * Configura el entorno del juego y ejecuta el bucle principal
+     */
+    function void main() {
+        var Game game;
+
+        // Inicializar todos los gráficos de sprites antes de comenzar
+        // Esto carga la nave del jugador, invasores, bombas, balas y sprites de explosión
+        do Sprites.init();
+
+        // Crear la instancia del juego y comenzar a jugar
+        let game = Game.new();
+        do game.run();  // El bucle principal del juego se ejecuta aquí
+
+        // Liberar memoria cuando el juego termina
+        do game.dispose();
+
+        return;
+    }
+}

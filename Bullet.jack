@@ -1,0 +1,143 @@
+/**
+ * Bala del Jugador
+ *
+ * Representa una bala disparada por la nave del Jugador 1
+ * Viaja hacia arriba a velocidad constante hasta impactar un invasor o salir de pantalla
+ *
+ * Propiedades:
+ * - Velocidad: 5 píxeles/fotograma hacia arriba
+ * - Apariencia: Línea vertical (1x4 píxeles)
+ * - Reutilizable: Se desactiva al salir de pantalla o impactar objetivo
+ */
+class Bullet {
+    field int x, y;              // Posición actual de la bala
+    field boolean active;        // ¿Está la bala volando actualmente?
+    field int speed;             // Velocidad de movimiento (5 píxeles/fotograma)
+
+    /**
+     * Constructor - Crea una bala inactiva
+     */
+    constructor Bullet new() {
+        let active = false;
+        let speed = 5;  // Misma velocidad que las bombas
+        let x = 0;
+        let y = 0;
+        return this;
+    }
+
+    /**
+     * Destructor - Libera memoria del objeto
+     */
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    /**
+     * Dispara la bala desde una posición dada
+     * Activa la bala y la dibuja en pantalla
+     * @param startX - Posición X inicial
+     * @param startY - Posición Y inicial
+     */
+    method void fire(int startX, int startY) {
+        let x = startX;
+        let y = startY;
+        let active = true;
+        do draw();  // Dibujar la bala cuando se dispara
+        return;
+    }
+
+    /**
+     * Actualiza la posición de la bala cada fotograma
+     * Mueve la bala hacia arriba y la desactiva si sale de pantalla
+     */
+    method void update() {
+        if (active) {
+            // Borrar posición actual
+            do erase();
+
+            // Mover bala hacia arriba
+            let y = y - speed;
+
+            // Desactivar si sale de pantalla (arriba)
+            if (y < 0) {
+                let active = false;
+            }
+
+            // Dibujar nueva posición si sigue activa
+            if (active) {
+                do draw();
+            }
+        }
+
+        return;
+    }
+
+    /**
+     * Dibuja la bala como una línea vertical
+     */
+    method void draw() {
+        var int endY;
+
+        do Screen.setColor(true);
+        let endY = y + 3;
+
+        // Línea vertical simple para la bala
+        if (endY > 255) {
+            let endY = 255;
+        }
+
+        do Screen.drawLine(x, y, x, endY);
+        return;
+    }
+
+    /**
+     * Borra la bala de la pantalla
+     */
+    method void erase() {
+        var int endY;
+
+        do Screen.setColor(false);
+        let endY = y + 3;
+
+        if (endY > 255) {
+            let endY = 255;
+        }
+
+        do Screen.drawLine(x, y, x, endY);
+        return;
+    }
+
+    /**
+     * Desactiva la bala y la borra de la pantalla
+     * Llamado cuando la bala impacta un objetivo
+     */
+    method void deactivate() {
+        if (active) {
+            do erase();
+            let active = false;
+        }
+        return;
+    }
+
+    /**
+     * Verifica si la bala está actualmente activa
+     */
+    method boolean isActive() {
+        return active;
+    }
+
+    /**
+     * Obtiene la posición X de la bala
+     */
+    method int getX() {
+        return x;
+    }
+
+    /**
+     * Obtiene la posición Y de la bala
+     */
+    method int getY() {
+        return y;
+    }
+}

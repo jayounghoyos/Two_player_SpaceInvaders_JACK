@@ -1,0 +1,203 @@
+/**
+ * Gráficos y Renderizado de Sprites
+ *
+ * Contiene todos los datos de sprites del juego y funciones de renderizado optimizadas
+ * Sprites incluidos:
+ * - playerSprite: Nave del Jugador 1 (16x8 píxeles, estilo retro)
+ * - squidSprite1/2: Invasor tipo SQUID con 2 fotogramas de animación (16x8 píxeles)
+ * - explosionSprite: Efecto de explosión (16x8 píxeles)
+ *
+ * Optimización:
+ * - Cada sprite es un array de 8 palabras (words) de 16 bits
+ * - Cada palabra representa una fila de 16 píxeles
+ * - Memory.poke escribe directamente a memoria de pantalla en 16384
+ * - Fórmula de dirección: 16384 + (fila * 32) + (x / 16)
+ */
+class Sprites {
+    // Arrays de sprites estáticos
+    static Array playerSprite;              // Sprite de la nave del jugador
+    static Array squidSprite1, squidSprite2;  // Sprites de invasores (2 fotogramas)
+    static Array explosionSprite;           // Sprite de explosión
+
+    /**
+     * Inicializa todos los sprites del juego
+     * Debe llamarse una vez al inicio del programa
+     */
+    function void init() {
+        // Inicializar todos los sprites
+        do Sprites.initPlayerSprite();
+        do Sprites.initSquidSprites();
+        do Sprites.initExplosionSprite();
+
+        return;
+    }
+
+    /**
+     * Inicializa el sprite de la nave del Jugador 1
+     * Diseño: Nave espacial retro estilo Space Invaders clásico
+     * Formato: 16x8 píxeles, forma de flecha/nave
+     */
+    function void initPlayerSprite() {
+        let playerSprite = Array.new(8);
+
+        // Nave del jugador (estilo retro flecha/nave espacial clásica)
+        let playerSprite[0] = 384;      // 00000001 10000000  - punta
+        let playerSprite[1] = 960;      // 00000011 11000000
+        let playerSprite[2] = 960;      // 00000011 11000000
+        let playerSprite[3] = 4080;     // 00001111 11110000
+        let playerSprite[4] = 16380;    // 00111111 11111100  - cuerpo ancho
+        let playerSprite[5] = 32766;    // 01111111 11111110  - parte más ancha
+        let playerSprite[6] = 9108;     // 00100011 10010100  - motores/patas
+        let playerSprite[7] = 18468;    // 01001000 00100100  - parte inferior
+
+        return;
+    }
+
+    /**
+     * Inicializa los sprites de los invasores SQUID
+     * Dos fotogramas para crear animación simple
+     * Formato: 16x8 píxeles cada uno
+     */
+    function void initSquidSprites() {
+        // Sprite SQUID fotograma 1
+        let squidSprite1 = Array.new(8);
+        let squidSprite1[0] = 960;      // 00000011 11000000
+        let squidSprite1[1] = 4080;     // 00001111 11110000
+        let squidSprite1[2] = 8184;     // 00011111 11111000
+        let squidSprite1[3] = 13260;    // 00110011 11001100
+        let squidSprite1[4] = 16380;    // 00111111 11111100
+        let squidSprite1[5] = 2184;     // 00001000 10001000
+        let squidSprite1[6] = 5460;     // 00010101 01010100
+        let squidSprite1[7] = 10920;    // 00101010 10101000
+
+        // Sprite SQUID fotograma 2
+        let squidSprite2 = Array.new(8);
+        let squidSprite2[0] = 960;      // 00000011 11000000
+        let squidSprite2[1] = 4080;     // 00001111 11110000
+        let squidSprite2[2] = 8184;     // 00011111 11111000
+        let squidSprite2[3] = 13260;    // 00110011 11001100
+        let squidSprite2[4] = 16380;    // 00111111 11111100
+        let squidSprite2[5] = 4368;     // 00010001 00010000
+        let squidSprite2[6] = 2184;     // 00001000 10001000
+        let squidSprite2[7] = 1092;     // 00000100 01000100
+
+        return;
+    }
+
+    /**
+     * Inicializa el sprite de explosión
+     * Efecto visual cuando un invasor es destruido
+     * Formato: 16x8 píxeles, patrón disperso simétrico
+     */
+    function void initExplosionSprite() {
+        let explosionSprite = Array.new(8);
+
+        // Efecto de explosión
+        let explosionSprite[0] = 2184;  // 00001000 10001000
+        let explosionSprite[1] = 1092;  // 00000100 01000100
+        let explosionSprite[2] = 4368;  // 00010001 00010000
+        let explosionSprite[3] = 960;   // 00000011 11000000
+        let explosionSprite[4] = 960;   // 00000011 11000000
+        let explosionSprite[5] = 4368;  // 00010001 00010000
+        let explosionSprite[6] = 1092;  // 00000100 01000100
+        let explosionSprite[7] = 2184;  // 00001000 10001000
+
+        return;
+    }
+
+    /**
+     * Obtiene el sprite de la nave del jugador
+     */
+    function Array getPlayerSprite() {
+        return playerSprite;
+    }
+
+    /**
+     * Obtiene el primer fotograma del sprite SQUID
+     */
+    function Array getSquidSprite1() {
+        return squidSprite1;
+    }
+
+    /**
+     * Obtiene el segundo fotograma del sprite SQUID
+     */
+    function Array getSquidSprite2() {
+        return squidSprite2;
+    }
+
+    /**
+     * Obtiene el sprite de explosión
+     */
+    function Array getExplosionSprite() {
+        return explosionSprite;
+    }
+
+    /**
+     * Dibuja un sprite usando Memory.poke
+     * Escribe directamente a memoria de pantalla para máximo rendimiento
+     *
+     * Optimización: Memory.poke es 16x más rápido que Screen.drawPixel
+     * ya que escribe 16 píxeles a la vez en lugar de uno por uno
+     *
+     * @param sprite - Array de 8 palabras de 16 bits (datos del sprite)
+     * @param x - Posición X (debe ser múltiplo de 16 para alineación)
+     * @param y - Posición Y (cualquier valor 0-255)
+     */
+    function void drawSprite(Array sprite, int x, int y) {
+        var int memAddress;
+        var int row;
+        var int screenRow;
+
+        let row = 0;
+        while (row < 8) {
+            let screenRow = y + row;
+
+            // Calcular dirección de memoria de pantalla
+            // Pantalla inicia en 16384, cada fila son 32 palabras (512 píxeles / 16 bits)
+            // Fórmula: dirección_base + (fila_pantalla * palabras_por_fila) + (x / 16)
+            let memAddress = 16384 + (screenRow * 32) + (x / 16);
+
+            // Por simplicidad, dibuja alineado a límites de 16 píxeles
+            // Implementación completa manejaría posiciones x arbitrarias con desplazamientos
+            do Memory.poke(memAddress, sprite[row]);
+
+            let row = row + 1;
+        }
+
+        return;
+    }
+
+    /**
+     * Borra un sprite de la pantalla usando Memory.poke
+     * Usa operación AND con NOT para borrar solo los píxeles del sprite
+     * sin afectar píxeles adyacentes
+     *
+     * @param sprite - Array de 8 palabras de 16 bits (datos del sprite a borrar)
+     * @param x - Posición X (debe ser múltiplo de 16 para alineación)
+     * @param y - Posición Y (cualquier valor 0-255)
+     */
+    function void eraseSprite(Array sprite, int x, int y) {
+        var int memAddress;
+        var int row;
+        var int screenRow;
+        var int currentValue;
+
+        let row = 0;
+        while (row < 8) {
+            let screenRow = y + row;
+
+            // Calcular dirección de memoria de pantalla
+            let memAddress = 16384 + (screenRow * 32) + (x / 16);
+
+            // Leer valor actual y aplicar AND con NOT del sprite para borrar
+            // Esto preserva píxeles que no son parte del sprite
+            let currentValue = Memory.peek(memAddress);
+            do Memory.poke(memAddress, currentValue & (~sprite[row]));
+
+            let row = row + 1;
+        }
+
+        return;
+    }
+}

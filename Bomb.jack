@@ -1,0 +1,168 @@
+/**
+ * Bomba del Enemigo (Jugador 2)
+ *
+ * Representa una bomba lanzada por la formación de invasores del Jugador 2
+ * Cae hacia abajo en dirección a la nave del Jugador 1
+ *
+ * Propiedades:
+ * - Velocidad: 5 píxeles/fotograma (igual que las balas para equilibrio)
+ * - Apariencia: Línea vertical más gruesa (2x5 píxeles)
+ * - Límite: Solo 2 bombas pueden estar activas simultáneamente
+ *
+ */
+class Bomb {
+    field int x, y;              // Posición actual de la bomba
+    field boolean active;        // ¿Está la bomba cayendo actualmente?
+    field int speed;             // Velocidad de caída (5 píxeles/fotograma)
+
+    /**
+     * Constructor - Crea una bomba inactiva
+     */
+    constructor Bomb new() {
+        let active = false;
+        let speed = 5;  // Misma velocidad que las balas
+        let x = 0;
+        let y = 0;
+        return this;
+    }
+
+    /**
+     * Destructor - Libera memoria del objeto
+     */
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    /**
+     * Lanza la bomba desde la formación
+     * Activa la bomba y la dibuja en pantalla
+     * @param startX - Posición X inicial (centro de la formación)
+     * @param startY - Posición Y inicial (parte inferior de la formación)
+     */
+    method void drop(int startX, int startY) {
+        let x = startX;
+        let y = startY;
+        let active = true;
+        do draw();
+        return;
+    }
+
+    /**
+     * Actualiza la posición de la bomba cada fotograma
+     * Mueve la bomba hacia abajo y la desactiva si sale de pantalla
+     */
+    method void update() {
+        if (active) {
+            // Borrar posición actual
+            do erase();
+
+            // Mover bomba hacia abajo
+            let y = y + speed;
+
+            // Desactivar si sale de pantalla (abajo)
+            if (y > 255) {
+                let active = false;
+            }
+
+            // Dibujar nueva posición si sigue activa
+            if (active) {
+                do draw();
+            }
+        }
+
+        return;
+    }
+
+    /**
+     * Dibuja la bomba como una línea vertical gruesa
+     */
+    method void draw() {
+        var int endY;
+
+        do Screen.setColor(true);
+        let endY = y + 4;
+
+        // Dibujar bomba como línea vertical más gruesa
+        if (endY > 255) {
+            let endY = 255;
+        }
+
+        do Screen.drawLine(x, y, x, endY);
+        do Screen.drawLine(x + 1, y, x + 1, endY);
+        return;
+    }
+
+    /**
+     * Borra la bomba de la pantalla
+     */
+    method void erase() {
+        var int endY;
+
+        do Screen.setColor(false);
+        let endY = y + 4;
+
+        if (endY > 255) {
+            let endY = 255;
+        }
+
+        do Screen.drawLine(x, y, x, endY);
+        do Screen.drawLine(x + 1, y, x + 1, endY);
+        return;
+    }
+
+    /**
+     * Desactiva la bomba y la borra de la pantalla
+     */
+    method void deactivate() {
+        if (active) {
+            do erase();
+            let active = false;
+        }
+        return;
+    }
+
+    /**
+     * Verifica si la bomba está actualmente activa
+     */
+    method boolean isActive() {
+        return active;
+    }
+
+    /**
+     * Obtiene la posición X de la bomba
+     */
+    method int getX() {
+        return x;
+    }
+
+    /**
+     * Obtiene la posición Y de la bomba
+     */
+    method int getY() {
+        return y;
+    }
+
+    /**
+     * Verifica colisión con la nave del jugador usando caja delimitadora
+     * Incluye tolerancia de 2 píxeles para hacer el juego más justo
+     * @param playerX - Posición X del jugador
+     * @param playerY - Posición Y del jugador
+     * @param playerWidth - Ancho del jugador
+     * @param playerHeight - Alto del jugador
+     * @return true si la bomba impactó al jugador
+     */
+    method boolean checkHitPlayer(int playerX, int playerY, int playerWidth, int playerHeight) {
+        var boolean hitX, hitY;
+
+        if (~active) {
+            return false;
+        }
+
+        // Verificar colisión con el jugador usando caja delimitadora
+        let hitX = (x > (playerX - 2)) & (x < (playerX + playerWidth + 2));
+        let hitY = (y > (playerY - 2)) & (y < (playerY + playerHeight + 2));
+
+        return hitX & hitY;
+    }
+}

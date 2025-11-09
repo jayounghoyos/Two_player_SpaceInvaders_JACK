@@ -1,0 +1,234 @@
+/**
+ * Nave del Jugador (Jugador 1)
+ *
+ * Representa la nave espacial del Jugador 1 en la parte inferior de la pantalla
+ * Maneja movimiento, disparo, gestión de balas y seguimiento de vidas
+ *
+ * Controles:
+ * - Flechas Izq/Der: Mover nave
+ * - Espacio: Disparar bala hacia arriba
+ *
+ * Características:
+ * - 5 vidas
+ * - Puede disparar hasta 5 balas simultáneamente
+ * - Velocidad de movimiento: 6 píxeles/fotograma
+ * - Velocidad de balas: 5 píxeles/fotograma
+ */
+class Player {
+    // Posición y dimensiones
+    field int x, y;               // Posición de la nave (centro-inferior al inicio)
+    field int width, height;      // Tamaño de la nave (16x8 píxeles)
+
+    // Sistema de disparo
+    field Array bullets;          // Pool de 5 objetos de bala
+    field int maxBullets;         // Máximo de balas permitidas (5)
+
+    // Gráficos
+    field Array sprite;           // Datos del sprite de la nave
+
+    // Estado del juego
+    field int lives;              // Vidas restantes (comienza con 5)
+
+    /**
+     * Constructor - Crea la nave del jugador en la posición especificada
+     * @param startX - Posición X inicial (256)
+     * @param startY - Posición Y inicial (232 para parte inferior)
+     */
+    constructor Player new(int startX, int startY) {
+        var int i;
+
+        let x = startX;
+        let y = startY;
+        let width = 16;
+        let height = 8;
+        let maxBullets = 5;  // Igual que las bombas del Jugador 2
+        let lives = 5;       // Más vidas para equilibrio
+
+        // Asignar array de balas
+        let bullets = Array.new(maxBullets);
+
+        // Inicializar todas las balas
+        let i = 0;
+        while (i < maxBullets) {
+            let bullets[i] = Bullet.new();
+            let i = i + 1;
+        }
+
+        // Obtener sprite del jugador
+        let sprite = Sprites.getPlayerSprite();
+
+        // Dibujar jugador
+        do draw();
+
+        return this;
+    }
+
+    /**
+     * Destructor - Libera memoria de balas y del objeto
+     */
+    method void dispose() {
+        var int i;
+        var Bullet bullet;
+
+        // Liberar balas
+        let i = 0;
+        while (i < maxBullets) {
+            let bullet = bullets[i];
+            do bullet.dispose();
+            let i = i + 1;
+        }
+
+        do bullets.dispose();
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    /**
+     * Dibuja la nave en su posición actual
+     */
+    method void draw() {
+        do Sprites.drawSprite(sprite, x, y);
+        return;
+    }
+
+    /**
+     * Borra la nave de su posición actual
+     */
+    method void erase() {
+        do Sprites.eraseSprite(sprite, x, y);
+        return;
+    }
+
+    /**
+     * Mueve la nave 6 píxeles a la izquierda
+     * Verifica límites de pantalla antes de mover
+     */
+    method void moveLeft() {
+        if (x > 16) {
+            do erase();
+            let x = x - 6;  // Movimiento más rápido
+            do draw();
+        }
+        return;
+    }
+
+    /**
+     * Mueve la nave 6 píxeles a la derecha
+     * Verifica límites de pantalla antes de mover
+     */
+    method void moveRight() {
+        if (x < (512 - width - 16)) {
+            do erase();
+            let x = x + 6;  // Movimiento más rápido
+            do draw();
+        }
+        return;
+    }
+
+    /**
+     * Dispara una bala desde el centro de la nave
+     * Busca una bala inactiva en el pool de balas
+     */
+    method void shoot() {
+        var int i;
+        var Bullet bullet;
+
+        // Encontrar bala inactiva
+        let i = 0;
+        while (i < maxBullets) {
+            let bullet = bullets[i];
+            if (~bullet.isActive()) {
+                do bullet.fire(x + 7, y);  // Disparar desde el centro del jugador
+                return;
+            }
+            let i = i + 1;
+        }
+
+        return;
+    }
+
+    /**
+     * Actualiza todas las balas activas cada fotograma
+     */
+    method void updateBullets() {
+        var int i;
+        var Bullet bullet;
+
+        // Actualizar balas
+        let i = 0;
+        while (i < maxBullets) {
+            let bullet = bullets[i];
+            do bullet.update();
+            let i = i + 1;
+        }
+
+        return;
+    }
+
+    /**
+     * Verifica colisiones entre balas y formación de invasores
+     * @param formation - La formación de invasores a verificar
+     * @return Puntos obtenidos (10 por invasor destruido)
+     */
+    method int checkBulletCollisions(InvaderFormation formation) {
+        var int i;
+        var int points;
+        var Bullet bullet;
+
+        let points = 0;
+
+        // Verificar balas
+        let i = 0;
+        while (i < maxBullets) {
+            let bullet = bullets[i];
+            if (bullet.isActive()) {
+                if (formation.checkCollision(bullet.getX(), bullet.getY())) {
+                    do bullet.deactivate();
+                    let points = 10;  // Impacto a un invasor
+                }
+            }
+            let i = i + 1;
+        }
+
+        return points;
+    }
+
+    /**
+     * Pierde una vida - Llamado cuando una bomba impacta
+     */
+    method void loseLife() {
+        let lives = lives - 1;
+        return;
+    }
+
+    /**
+     * Obtiene el número de vidas restantes
+     */
+    method int getLives() {
+        return lives;
+    }
+
+    /**
+     * Verifica si el jugador sigue vivo
+     */
+    method boolean isAlive() {
+        return lives > 0;
+    }
+
+    // Getters para posición y dimensiones
+    method int getX() {
+        return x;
+    }
+
+    method int getY() {
+        return y;
+    }
+
+    method int getWidth() {
+        return width;
+    }
+
+    method int getHeight() {
+        return height;
+    }
+}

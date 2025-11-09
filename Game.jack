@@ -1,0 +1,234 @@
+/**
+ * Controlador del Juego - Lógica principal y bucle del juego
+ *
+ * Administra el gameplay versus entre dos jugadores incluyendo:
+ * - Manejo de entrada para ambos jugadores
+ * - Actualización del estado del juego (balas, bombas, colisiones)
+ * - Condiciones de victoria/derrota
+ * - Renderizado de interfaz
+ *
+ * Controles Jugador 1 (Nave en la parte inferior):
+ *   - Flechas: Mover izquierda/derecha
+ *   - Espacio: Disparar hacia arriba
+ *   - Objetivo: Destruir los 33 invasores
+ *   - Vidas: 5
+ *
+ * Controles Jugador 2 (Invasores en la parte superior):
+ *   - W/S: Mover formación arriba/abajo
+ *   - A/D: Mover formación izquierda/derecha
+ *   - E: Soltar bomba
+ *   - Objetivo: Impactar al Jugador 1 con bombas 5 veces
+ */
+class Game {
+    // Objetos del juego
+    field Player player;              // Nave espacial del Jugador 1
+    field InvaderFormation formation; // Ejército de invasores del Jugador 2
+
+    // Estado del juego
+    field int player1Score;           // Puntuación del Jugador 1 (10 pts por invasor)
+    field boolean gameOver;           // Bandera de fin del juego
+    field int winner;                 // 0=ninguno, 1=jugador1, 2=jugador2
+
+    /**
+     * Constructor - Configura el estado inicial del juego
+     * Crea la nave del jugador en la parte inferior y la formación de invasores arriba
+     */
+    constructor Game new() {
+        // Limpiar pantalla para comenzar fresco
+        do Screen.clearScreen();
+
+        // Crear nave del Jugador 1 en centro-inferior (x=256, y=232)
+        let player = Player.new(256, 232);
+
+        // Crear formación de invasores para el Jugador 2 en la parte superior
+        // 33 invasores en 3 filas x 11 columnas
+        let formation = InvaderFormation.new();
+
+        // Inicializar variables de estado del juego
+        let player1Score = 0;
+        let gameOver = false;
+        let winner = 0;  // Sin ganador todavía
+
+        // Mostrar puntuación inicial y conteo de invasores
+        do drawUI();
+
+        return this;
+    }
+
+    /**
+     * Destructor - Limpia todos los objetos del juego y libera memoria
+     */
+    method void dispose() {
+        do player.dispose();
+        do formation.dispose();
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    /**
+     * Bucle principal del juego - Se ejecuta hasta que el juego termine
+     * Maneja entrada, actualiza el estado del juego y mantiene la velocidad de fotogramas
+     */
+    method void run() {
+        var char key;
+        var int delay;
+
+        // Bucle del juego - continúa hasta que alguien gane
+        while (~gameOver) {
+            // Verificar qué tecla está presionada actualmente
+            let key = Keyboard.keyPressed();
+
+            // CONTROLES JUGADOR 1 (Nave)
+            // Flecha izquierda (130)
+            if (key = 130) {
+                do player.moveLeft();
+            }
+
+            // Flecha derecha (132)
+            if (key = 132) {
+                do player.moveRight();
+            }
+
+            // Espacio (32) - Jugador 1 dispara
+            if (key = 32) {
+                do player.shoot();
+            }
+
+            // CONTROLES JUGADOR 2 (Invasores)
+            // Tecla A (97) o (65) - Mover formación a la izquierda
+            if ((key = 97) | (key = 65)) {
+                do formation.moveLeft();
+            }
+
+            // Tecla D (100) o (68) - Mover formación a la derecha
+            if ((key = 100) | (key = 68)) {
+                do formation.moveRight();
+            }
+
+            // Tecla W (119) o (87) - Mover formación hacia arriba
+            if ((key = 119) | (key = 87)) {
+                do formation.moveUp();
+            }
+
+            // Tecla S (115) o (83) - Mover formación hacia abajo
+            if ((key = 115) | (key = 83)) {
+                do formation.moveDown();
+            }
+
+            // Tecla E (101) o (69) - Jugador 2 suelta bomba
+            if ((key = 101) | (key = 69)) {
+                do formation.dropBomb();
+            }
+
+            // Actualizar todos los objetos del juego (balas, bombas, colisiones)
+            do update();
+
+            // Retraso de fotograma - controla la velocidad del juego (~33 FPS)
+            let delay = 0;
+            while (delay < 30) {
+                let delay = delay + 1;
+            }
+        }
+
+        // El juego terminó - mostrar resultados
+        do gameOverScreen();
+        return;
+    }
+
+    /**
+     * Actualizar estado del juego - Llamado cada fotograma
+     * Actualiza balas, bombas, verifica colisiones y condiciones de victoria
+     */
+    method void update() {
+        var int points;
+
+        // Actualizar balas del jugador
+        do player.updateBullets();
+
+        // Actualizar bombas de la formación
+        do formation.updateBombs();
+
+        // Verificar si las balas del Jugador 1 impactaron invasores
+        let points = player.checkBulletCollisions(formation);
+        if (points > 0) {
+            let player1Score = player1Score + points;
+            do drawUI();
+        }
+
+        // Verificar si las bombas del Jugador 2 impactaron al Jugador 1
+        if (formation.checkBombHitPlayer(player.getX(), player.getY(), player.getWidth(), player.getHeight())) {
+            do player.loseLife();
+            do drawUI();
+
+            // Verificar si el Jugador 1 se quedó sin vidas (Jugador 2 gana)
+            if (~player.isAlive()) {
+                let gameOver = true;
+                let winner = 2;  // Jugador 2 gana por impactar 5 veces
+            }
+        }
+
+        // Verificar si todos los invasores fueron destruidos (Jugador 1 gana)
+        if (formation.allDestroyed()) {
+            let gameOver = true;
+            let winner = 1;
+        }
+
+        return;
+    }
+
+    /**
+     * Dibujar interfaz de usuario - Muestra puntuación y estadísticas
+     */
+    method void drawUI() {
+        // Limpiar área de UI
+        do Screen.setColor(false);
+        do Screen.drawRectangle(0, 0, 511, 11);
+
+        // Dibujar información del Jugador 1
+        do Screen.setColor(true);
+        do Output.moveCursor(0, 0);
+        do Output.printString("P1 VIDAS:");
+        do Output.printInt(player.getLives());
+        do Output.printString(" PTOS:");
+        do Output.printInt(player1Score);
+
+        // Dibujar información del Jugador 2
+        do Output.moveCursor(0, 40);
+        do Output.printString("P2 INVASORES:");
+        do Output.printInt(formation.getAliveCount());
+
+        return;
+    }
+
+    /**
+     * Pantalla de fin de juego - Muestra el ganador y puntuaciones finales
+     */
+    method void gameOverScreen() {
+        // Limpiar pantalla
+        do Screen.setColor(false);
+        do Screen.drawRectangle(0, 0, 511, 255);
+
+        // Dibujar mensaje de fin de juego
+        do Screen.setColor(true);
+        do Output.moveCursor(10, 20);
+        do Output.printString("FIN DEL JUEGO!");
+
+        do Output.moveCursor(12, 15);
+        if (winner = 1) {
+            do Output.printString("JUGADOR 1 GANA!");
+        }
+        if (winner = 2) {
+            do Output.printString("JUGADOR 2 GANA!");
+        }
+
+        do Output.moveCursor(14, 10);
+        do Output.printString("Puntos J1: ");
+        do Output.printInt(player1Score);
+
+        do Output.moveCursor(15, 10);
+        do Output.printString("Invasores Restantes J2: ");
+        do Output.printInt(formation.getAliveCount());
+
+        return;
+    }
+}

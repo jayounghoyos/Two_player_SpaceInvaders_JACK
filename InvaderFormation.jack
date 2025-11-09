@@ -1,0 +1,410 @@
+/**
+ * Formación de Invasores (Jugador 2)
+ *
+ * Representa la formación completa de invasores controlada manualmente por el Jugador 2
+ * Una cuadrícula de 3x11 invasores (33 totales) que se mueve como una unidad
+ *
+ * Controles del Jugador 2:
+ * - A/D o Flechas Izq/Der: Mover formación izquierda/derecha
+ * - W/S: Mover formación arriba/abajo
+ * - E: Lanzar bomba hacia el Jugador 1
+ *
+ * Características:
+ * - 33 invasores tipo SQUID organizados en cuadrícula 3x11
+ * - Movimiento grupal en 4 direcciones (4 píxeles/fotograma)
+ * - Sistema de bombas: máximo 2 bombas activas simultáneamente
+ * - Tiempo de enfriamiento: 15 fotogramas entre lanzamientos
+ * - Espaciado entre invasores: 16 píxeles
+ *
+ * Condición de victoria para Jugador 2:
+ * - Impactar al Jugador 1 con bombas 5 veces
+ */
+class InvaderFormation {
+    field Array invaders;        // Array de 33 objetos Invader
+    field int numInvaders;       // Total de invasores (33)
+    field int rows;              // Número de filas en la formación (3)
+    field int cols;              // Número de columnas en la formación (11)
+    field int spacing;           // Espaciado entre invasores (16 píxeles)
+    field int x, y;              // Posición superior-izquierda de la formación
+    field int aliveCount;        // Invasores vivos restantes
+    field Array bombs;           // Pool de 2 objetos Bomb
+    field int maxBombs;          // Máximo de bombas permitidas (2)
+    field int bombCooldown;      // Contador de enfriamiento actual
+    field int bombCooldownMax;   // Duración del enfriamiento (15 fotogramas)
+
+    /**
+     * Constructor - Crea la formación de invasores en la parte superior
+     * Inicializa 33 invasores en cuadrícula 3x11 y sistema de bombas
+     */
+    constructor InvaderFormation new() {
+        var int i, j, index;
+        var Invader invader;
+
+        let rows = 3;  // Solo 3 filas de invasores
+        let cols = 11;
+        let numInvaders = rows * cols;  // 3 × 11 = 33 invasores totales
+        let spacing = 16;
+        let aliveCount = numInvaders;
+        let maxBombs = 2;  // Solo 2 bombas permitidas simultáneamente
+        let bombCooldown = 0;
+        let bombCooldownMax = 15;  // Enfriamiento más corto ya que hay menos bombas
+
+        // Posicionar formación en la parte superior
+        let x = 32;
+        let y = 20;
+
+        // Crear array de invasores
+        let invaders = Array.new(numInvaders);
+
+        // Crear array de bombas
+        let bombs = Array.new(maxBombs);
+        let i = 0;
+        while (i < maxBombs) {
+            let bombs[i] = Bomb.new();
+            let i = i + 1;
+        }
+
+        // Crear invasores en formación de cuadrícula - todos del mismo tipo
+        let index = 0;
+        let i = 0;
+        while (i < rows) {
+            let j = 0;
+            while (j < cols) {
+                let invader = Invader.new();  // Todos los invasores son tipo SQUID
+                do invader.setPosition(
+                    x + (j * spacing),
+                    y + (i * spacing)
+                );
+
+                let invaders[index] = invader;
+                let index = index + 1;
+                let j = j + 1;
+            }
+            let i = i + 1;
+        }
+
+        // Dibujar todos los invasores inicialmente
+        let i = 0;
+        while (i < numInvaders) {
+            let invader = invaders[i];
+            do invader.draw();
+            let i = i + 1;
+        }
+
+        return this;
+    }
+
+    /**
+     * Destructor - Libera memoria de invasores, bombas y arrays
+     */
+    method void dispose() {
+        var int i;
+        var Invader invader;
+        var Bomb bomb;
+
+        let i = 0;
+        while (i < numInvaders) {
+            let invader = invaders[i];
+            do invader.dispose();
+            let i = i + 1;
+        }
+
+        let i = 0;
+        while (i < maxBombs) {
+            let bomb = bombs[i];
+            do bomb.dispose();
+            let i = i + 1;
+        }
+
+        do invaders.dispose();
+        do bombs.dispose();
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    /**
+     * Mueve la formación 4 píxeles a la izquierda
+     * Borra, mueve y redibuja todos los invasores vivos
+     * Verifica límites de pantalla antes de mover
+     */
+    method void moveLeft() {
+        var int i;
+        var Invader invader;
+
+        if (x > 16) {
+            // Borrar todos los invasores
+            let i = 0;
+            while (i < numInvaders) {
+                let invader = invaders[i];
+                if (invader.isAlive()) {
+                    do invader.erase();
+                }
+                let i = i + 1;
+            }
+
+            // Mover formación a la izquierda
+            let x = x - 4;
+
+            // Actualizar y redibujar invasores
+            // Nota: i - ((i / cols) * cols) calcula la columna (JACK no tiene módulo)
+            let i = 0;
+            while (i < numInvaders) {
+                let invader = invaders[i];
+                do invader.setPosition(
+                    x + ((i - ((i / cols) * cols)) * spacing),
+                    y + ((i / cols) * spacing)
+                );
+                if (invader.isAlive()) {
+                    do invader.draw();
+                }
+                let i = i + 1;
+            }
+        }
+
+        return;
+    }
+
+    /**
+     * Mueve la formación 4 píxeles a la derecha
+     * Borra, mueve y redibuja todos los invasores vivos
+     * Verifica límites de pantalla antes de mover
+     */
+    method void moveRight() {
+        var int i;
+        var Invader invader;
+
+        if ((x + (cols * spacing)) < 496) {
+            // Borrar todos los invasores
+            let i = 0;
+            while (i < numInvaders) {
+                let invader = invaders[i];
+                if (invader.isAlive()) {
+                    do invader.erase();
+                }
+                let i = i + 1;
+            }
+
+            // Mover formación a la derecha
+            let x = x + 4;
+
+            // Actualizar y redibujar invasores
+            let i = 0;
+            while (i < numInvaders) {
+                let invader = invaders[i];
+                do invader.setPosition(
+                    x + ((i - ((i / cols) * cols)) * spacing),
+                    y + ((i / cols) * spacing)
+                );
+                if (invader.isAlive()) {
+                    do invader.draw();
+                }
+                let i = i + 1;
+            }
+        }
+
+        return;
+    }
+
+    /**
+     * Mueve la formación 4 píxeles hacia abajo
+     * Borra, mueve y redibuja todos los invasores vivos
+     * Verifica límites de pantalla antes de mover
+     */
+    method void moveDown() {
+        var int i;
+        var Invader invader;
+
+        if ((y + (rows * spacing)) < 200) {
+            // Borrar todos los invasores
+            let i = 0;
+            while (i < numInvaders) {
+                let invader = invaders[i];
+                if (invader.isAlive()) {
+                    do invader.erase();
+                }
+                let i = i + 1;
+            }
+
+            // Mover formación hacia abajo
+            let y = y + 4;
+
+            // Actualizar y redibujar invasores
+            let i = 0;
+            while (i < numInvaders) {
+                let invader = invaders[i];
+                do invader.setPosition(
+                    x + ((i - ((i / cols) * cols)) * spacing),
+                    y + ((i / cols) * spacing)
+                );
+                if (invader.isAlive()) {
+                    do invader.draw();
+                }
+                let i = i + 1;
+            }
+        }
+
+        return;
+    }
+
+    /**
+     * Mueve la formación 4 píxeles hacia arriba
+     * Borra, mueve y redibuja todos los invasores vivos
+     * Verifica límites de pantalla antes de mover
+     */
+    method void moveUp() {
+        var int i;
+        var Invader invader;
+
+        if (y > 16) {
+            // Borrar todos los invasores
+            let i = 0;
+            while (i < numInvaders) {
+                let invader = invaders[i];
+                if (invader.isAlive()) {
+                    do invader.erase();
+                }
+                let i = i + 1;
+            }
+
+            // Mover formación hacia arriba
+            let y = y - 4;
+
+            // Actualizar y redibujar invasores
+            let i = 0;
+            while (i < numInvaders) {
+                let invader = invaders[i];
+                do invader.setPosition(
+                    x + ((i - ((i / cols) * cols)) * spacing),
+                    y + ((i / cols) * spacing)
+                );
+                if (invader.isAlive()) {
+                    do invader.draw();
+                }
+                let i = i + 1;
+            }
+        }
+
+        return;
+    }
+
+    /**
+     * Lanza una bomba desde el centro de la formación
+     * Busca una bomba inactiva en el pool de bombas
+     * Respeta el tiempo de enfriamiento de 15 fotogramas
+     */
+    method void dropBomb() {
+        var int i;
+        var Bomb bomb;
+
+        // Verificar tiempo de enfriamiento
+        if (bombCooldown > 0) {
+            return;
+        }
+
+        // Encontrar bomba inactiva
+        let i = 0;
+        while (i < maxBombs) {
+            let bomb = bombs[i];
+            if (~bomb.isActive()) {
+                // Lanzar desde el centro de la formación
+                do bomb.drop(x + ((cols * spacing) / 2), y + (rows * spacing));
+                let bombCooldown = bombCooldownMax;  // Reiniciar enfriamiento
+                return;
+            }
+            let i = i + 1;
+        }
+
+        return;
+    }
+
+    /**
+     * Actualiza todas las bombas cada fotograma
+     * Decrementa el contador de enfriamiento y actualiza posiciones de bombas
+     */
+    method void updateBombs() {
+        var int i;
+        var Bomb bomb;
+
+        // Decrementar enfriamiento
+        if (bombCooldown > 0) {
+            let bombCooldown = bombCooldown - 1;
+        }
+
+        let i = 0;
+        while (i < maxBombs) {
+            let bomb = bombs[i];
+            do bomb.update();
+            let i = i + 1;
+        }
+
+        return;
+    }
+
+    /**
+     * Verifica si alguna bomba impactó al Jugador 1
+     * @param playerX - Posición X del jugador
+     * @param playerY - Posición Y del jugador
+     * @param playerWidth - Ancho de la nave del jugador
+     * @param playerHeight - Alto de la nave del jugador
+     * @return true si alguna bomba impactó al jugador
+     */
+    method boolean checkBombHitPlayer(int playerX, int playerY, int playerWidth, int playerHeight) {
+        var int i;
+        var Bomb bomb;
+
+        let i = 0;
+        while (i < maxBombs) {
+            let bomb = bombs[i];
+            if (bomb.checkHitPlayer(playerX, playerY, playerWidth, playerHeight)) {
+                do bomb.deactivate();
+                return true;
+            }
+            let i = i + 1;
+        }
+
+        return false;
+    }
+
+    /**
+     * Verifica colisión entre una bala del jugador y cualquier invasor
+     * @param bulletX - Posición X de la bala
+     * @param bulletY - Posición Y de la bala
+     * @return true si la bala impactó a un invasor
+     */
+    method boolean checkCollision(int bulletX, int bulletY) {
+        var int i;
+        var Invader invader;
+
+        let i = 0;
+        while (i < numInvaders) {
+            let invader = invaders[i];
+
+            if (invader.isAlive()) {
+                if (invader.checkCollision(bulletX, bulletY)) {
+                    do invader.kill();
+                    let aliveCount = aliveCount - 1;
+                    return true;
+                }
+            }
+
+            let i = i + 1;
+        }
+
+        return false;
+    }
+
+    /**
+     * Verifica si todos los invasores han sido destruidos
+     * Condición de victoria para el Jugador 1
+     */
+    method boolean allDestroyed() {
+        return aliveCount = 0;
+    }
+
+    /**
+     * Obtiene el número de invasores vivos restantes
+     */
+    method int getAliveCount() {
+        return aliveCount;
+    }
+}

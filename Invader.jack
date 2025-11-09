@@ -1,0 +1,126 @@
+/**
+ * Invasor Individual (Alien)
+ *
+ * Representa un único invasor alienígena dentro de la formación del Jugador 2
+ * Cada invasor es un sprite de 16x8 píxeles que puede ser destruido por las balas del Jugador 1
+ *
+ * Características:
+ * - Sprite: SQUID (todos los invasores usan el mismo tipo)
+ * - Dimensiones: 16x8 píxeles
+ * - Colisión: Caja delimitadora de 18x10 píxeles (incluye 1 píxel de tolerancia)
+ * - Explosión: Muestra sprite de explosión al ser destruido
+ *
+ * @author Equipo [Nombre de tu Equipo]
+ */
+class Invader {
+    field int x, y;              // Posición actual del invasor en pantalla
+    field boolean alive;         // ¿Está el invasor vivo?
+    field Array sprite;          // Sprite SQUID del invasor
+
+    /**
+     * Constructor - Crea un invasor vivo en posición (0,0)
+     */
+    constructor Invader new() {
+        let alive = true;
+        let x = 0;
+        let y = 0;
+
+        // Todos los invasores usan el sprite SQUID
+        let sprite = Sprites.getSquidSprite1();
+
+        return this;
+    }
+
+    /**
+     * Destructor - Libera memoria del objeto
+     */
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    /**
+     * Establece la posición del invasor en pantalla
+     * @param newX - Nueva posición X
+     * @param newY - Nueva posición Y
+     */
+    method void setPosition(int newX, int newY) {
+        let x = newX;
+        let y = newY;
+        return;
+    }
+
+    /**
+     * Dibuja el invasor en su posición actual
+     */
+    method void draw() {
+        if (alive) {
+            do Sprites.drawSprite(sprite, x, y);
+        }
+        return;
+    }
+
+    /**
+     * Borra el invasor de la pantalla
+     */
+    method void erase() {
+        do Sprites.eraseSprite(sprite, x, y);
+        return;
+    }
+
+    /**
+     * Mata al invasor y muestra una explosión
+     * Borra el invasor, lo marca como muerto y dibuja sprite de explosión
+     */
+    method void kill() {
+        if (alive) {
+            do erase();
+            let alive = false;
+
+            // Dibujar explosión
+            do drawExplosion();
+        }
+        return;
+    }
+
+    /**
+     * Dibuja el sprite de explosión en la posición del invasor
+     * Llamado cuando el invasor es destruido
+     */
+    method void drawExplosion() {
+        var Array explosionSprite;
+
+        let explosionSprite = Sprites.getExplosionSprite();
+        do Sprites.drawSprite(explosionSprite, x, y);
+
+        return;
+    }
+
+    /**
+     * Verifica si el invasor sigue vivo
+     */
+    method boolean isAlive() {
+        return alive;
+    }
+
+    /**
+     * Verifica colisión con una bala usando caja delimitadora
+     * Incluye tolerancia de 1 píxel para hacer el juego más justo
+     * @param bulletX - Posición X de la bala
+     * @param bulletY - Posición Y de la bala
+     * @return true si la bala impactó al invasor
+     */
+    method boolean checkCollision(int bulletX, int bulletY) {
+        var boolean hitX, hitY;
+
+        if (~alive) {
+            return false;
+        }
+
+        // Colisión de caja delimitadora simple (16+2 píxeles de ancho, 8+2 de alto)
+        let hitX = (bulletX > (x - 1)) & (bulletX < (x + 17));
+        let hitY = (bulletY > (y - 1)) & (bulletY < (y + 9));
+
+        return hitX & hitY;
+    }
+}
